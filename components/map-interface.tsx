@@ -52,6 +52,7 @@ interface MapInterfaceProps {
 
 export function MapInterface({ className }: MapInterfaceProps) {
   const [searchQuery, setSearchQuery] = useState("")
+  const [mapError, setMapError] = useState(false)
   const [fromLocation, setFromLocation] = useState("")
   const [toLocation, setToLocation] = useState("")
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null)
@@ -195,11 +196,24 @@ export function MapInterface({ className }: MapInterfaceProps) {
 
     // Load Google Maps script if not already loaded
     if (!window.google) {
+      const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY
+      
+      // Check if API key is valid (not the placeholder value)
+      if (!apiKey || apiKey === 'your_google_maps_api_key_here') {
+        console.warn('[MapInterface] Google Maps API key is missing or invalid. Using fallback mode.')
+        setMapError(true)
+        return
+      }
+
       const script = document.createElement("script")
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places`
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places`
       script.async = true
       script.defer = true
       script.onload = initializeMap
+      script.onerror = () => {
+        console.error('[MapInterface] Failed to load Google Maps API. Check your API key.')
+        setMapError(true)
+      }
       document.head.appendChild(script)
     } else {
       initializeMap()
@@ -574,7 +588,22 @@ export function MapInterface({ className }: MapInterfaceProps) {
       <div className="flex-1 flex flex-col">
         {/* Map Container */}
         <div className="flex-1 relative bg-muted">
-          <div ref={mapRef} className="w-full h-full" style={{ minHeight: "400px" }} />
+          {mapError ? (
+            <div className="w-full h-full flex items-center justify-center min-h-[400px] bg-gradient-to-br from-muted to-muted/50">
+              <div className="text-center p-8">
+                <MapPin className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <h3 className="text-xl font-semibold mb-2">Map Currently Unavailable</h3>
+                <p className="text-muted-foreground mb-4">
+                  Google Maps API key is not configured. You can still search for places below.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  To enable maps, configure NEXT_PUBLIC_GOOGLE_MAPS_API_KEY in your environment settings.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div ref={mapRef} className="w-full h-full" style={{ minHeight: "400px" }} />
+          )}
 
           {/* Map Controls */}
           <div className="absolute top-4 right-4 flex flex-col gap-2">

@@ -7,6 +7,7 @@ import { Analytics } from "@vercel/analytics/next"
 import { ThemeProvider } from "@/components/theme-provider"
 import { RealTimeProvider } from "@/components/real-time-provider"
 import { NotificationSystem } from "@/components/notification-system"
+import { UserInitializer } from "@/components/user-initializer"
 import "./globals.css"
 import { Suspense } from "react"
 

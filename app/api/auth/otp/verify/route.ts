@@ -30,14 +30,32 @@ export async function POST(req: Request) {
 
     await col.updateOne({ _id: otp._id }, { $set: { used: true } })
 
-    const role = email === (process.env.ADMIN_EMAIL || "admin@citypulse.com") ? "admin" : "user"
-    const token = await new SignJWT({ sub: email, role })
+    // Find the user to get their ID
+    const users = db.collection("users")
+    const user = await users.findOne({ email })
+    
+    if (!user) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 })
+    }
+
+    const role = user.role || (email === (process.env.ADMIN_EMAIL || "admin@citypulse.com") ? "admin" : "user")
+    const token = await new SignJWT({ sub: email, role, userId: user._id.toString() })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
       .setExpirationTime("7d")
       .sign(new TextEncoder().encode(jwtSecret))
 
-    const res = NextResponse.json({ success: true, role })
+    const res = NextResponse.json({ 
+      success: true, 
+      role, 
+      userId: user._id.toString(),
+      user: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    })
     res.cookies.set("auth", token, {
       httpOnly: true,
       secure: true,

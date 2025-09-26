@@ -66,18 +66,30 @@ interface ChatMessage {
 class ApiClient {
   private baseUrl: string
   private apiKey?: string
+  private isDisabled: boolean
 
   constructor() {
     this.baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api"
     this.apiKey = process.env.NEXT_PUBLIC_API_KEY
+    this.isDisabled = this.baseUrl === 'disabled' || this.baseUrl === 'disabled/api'
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
+    // Return mock data if API is disabled
+    if (this.isDisabled) {
+      console.log(`[API] Mock response for ${endpoint}`)
+      return {
+        success: true,
+        data: this.getMockData<T>(endpoint),
+        message: "Using mock data (backend disabled)",
+      }
+    }
+
     const url = `${this.baseUrl}${endpoint}`
 
-    const headers: HeadersInit = {
+    const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      ...options.headers,
+      ...(options.headers as Record<string, string>),
     }
 
     if (this.apiKey) {
@@ -111,6 +123,32 @@ class ApiClient {
         error: error instanceof Error ? error.message : "Network error",
       }
     }
+  }
+
+  private getMockData<T>(endpoint: string): T {
+    // Return appropriate mock data based on endpoint
+    if (endpoint.includes('/events')) {
+      return [] as T
+    }
+    if (endpoint.includes('/locations')) {
+      return [] as T
+    }
+    if (endpoint.includes('/health')) {
+      return {
+        status: 'healthy',
+        services: {
+          api: { status: 'running' },
+          database: { status: 'mock' },
+          websocket: { status: 'disabled' }
+        },
+        uptime: 100,
+        version: '1.0.0'
+      } as T
+    }
+    if (endpoint.includes('/users')) {
+      return [] as T
+    }
+    return {} as T
   }
 
   // Events API

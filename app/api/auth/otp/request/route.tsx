@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import nodemailer from "nodemailer"
 import { getDb } from "@/lib/db/mongo"
+import { generateOTPEmailTemplate } from "@/lib/email-templates"
 
 function generateCode() {
   return Math.floor(100000 + Math.random() * 900000).toString()
@@ -60,12 +61,21 @@ export async function POST(req: Request) {
       auth: { user, pass },
     })
 
+    // Generate enhanced email template
+    const emailTemplate = generateOTPEmailTemplate({
+      code,
+      email,
+      expiresInMinutes: 10,
+      appName: process.env.NEXT_PUBLIC_APP_NAME || "CityPulse AI Agent",
+      appUrl: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+    })
+
     const info = await transporter.sendMail({
       from,
       to: email,
-      subject: "Your CityPulse OTP Code",
-      text: `Your CityPulse verification code is ${code}. It will expire in 10 minutes.`,
-      html: `<p>Your CityPulse verification code is <strong>${code}</strong>. It will expire in 10 minutes.</p>`,
+      subject: "🏴‍☠️ Your CityPulse Verification Code - Navigate Mumbai with AI",
+      text: emailTemplate.text,
+      html: emailTemplate.html,
     })
 
     console.log("[v0] OTP email sent", { messageId: info.messageId, to: email })

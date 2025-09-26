@@ -114,7 +114,7 @@ export function RealTimeProvider({ children }: { children: React.ReactNode }) {
   const addNotification = (notification: Omit<RealTimeContextType["notifications"][0], "id" | "timestamp">) => {
     const newNotification = {
       ...notification,
-      id: Date.now().toString(),
+      id: `${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       timestamp: new Date(),
     }
 

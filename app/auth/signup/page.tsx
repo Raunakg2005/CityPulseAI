@@ -3,18 +3,24 @@
 import type React from "react"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { Anchor, Eye, EyeOff, Mail, Lock, User } from "lucide-react"
+import { Anchor, Eye, EyeOff, Mail, Lock, User, AlertCircle, CheckCircle2 } from "lucide-react"
 import Link from "next/link"
 
 export default function SignUpPage() {
+  const router = useRouter()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -25,12 +31,62 @@ export default function SignUpPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setLoading(true)
+    setError(null)
+    setSuccess(null)
+
+    // Client-side validation
     if (formData.password !== formData.confirmPassword) {
-      alert("Passwords don't match!")
+      setError("Passwords don't match!")
+      setLoading(false)
       return
     }
-    // TODO: Implement Flask backend registration
-    console.log("Sign up attempt:", formData)
+
+    if (formData.password.length < 6) {
+      setError("Password must be at least 6 characters long")
+      setLoading(false)
+      return
+    }
+
+    if (!formData.agreeToTerms) {
+      setError("Please agree to the terms and conditions")
+      setLoading(false)
+      return
+    }
+
+    try {
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          email: formData.email,
+          password: formData.password,
+        }),
+      })
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        setError(data.error || "Failed to create account")
+        setLoading(false)
+        return
+      }
+
+      // Show success message
+      setSuccess("Account created successfully! Redirecting to sign in...")
+      
+      // Redirect to signin page after a short delay
+      setTimeout(() => {
+        router.push("/auth/signin?message=account-created")
+      }, 2000)
+
+    } catch (err) {
+      setError("Network error. Please try again.")
+      setLoading(false)
+    }
   }
 
   return (
@@ -52,6 +108,20 @@ export default function SignUpPage() {
           <CardDescription>Start your Mumbai adventure with AI-powered guidance</CardDescription>
         </CardHeader>
         <CardContent>
+          {error && (
+            <Alert variant="destructive" className="mb-6">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {success && (
+            <Alert className="mb-6 border-green-500 text-green-700">
+              <CheckCircle2 className="h-4 w-4" />
+              <AlertDescription>{success}</AlertDescription>
+            </Alert>
+          )}
+
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name" className="text-sm font-medium">
@@ -147,7 +217,7 @@ export default function SignUpPage() {
               <Checkbox
                 id="terms"
                 checked={formData.agreeToTerms}
-                onCheckedChange={(checked) => setFormData({ ...formData, agreeToTerms: checked as boolean })}
+                onCheckedChange={(checked: boolean) => setFormData({ ...formData, agreeToTerms: checked })}
               />
               <Label htmlFor="terms" className="text-sm">
                 I agree to the{" "}
@@ -161,8 +231,12 @@ export default function SignUpPage() {
               </Label>
             </div>
 
-            <Button type="submit" className="w-full treasure-glow" disabled={!formData.agreeToTerms}>
-              Start Adventure
+            <Button 
+              type="submit" 
+              className="w-full treasure-glow" 
+              disabled={!formData.agreeToTerms || loading}
+            >
+              {loading ? "Creating Account..." : "Start Adventure"}
             </Button>
           </form>
 

@@ -12,6 +12,10 @@
 
 import { MongoClient } from "mongodb"
 import bcrypt from "bcryptjs"
+import dotenv from "dotenv"
+
+// Load environment variables from .env file
+dotenv.config()
 
 type SeedUser = {
   email: string

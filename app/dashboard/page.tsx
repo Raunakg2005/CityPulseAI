@@ -1,5 +1,7 @@
 "use client"
 
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -22,11 +24,28 @@ import {
 } from "lucide-react"
 
 export default function DashboardPage() {
+  const router = useRouter()
   const { events, isConnected } = useRealTime()
   const { data: weatherData } = useWeatherData({
     lat: config.maps.defaultLocation.lat,
     lng: config.maps.defaultLocation.lng,
   })
+
+  useEffect(() => {
+    // Redirect to user-specific dashboard
+    const currentUserId = localStorage.getItem('currentUserId')
+    console.log('Dashboard redirect check:', { currentUserId })
+    
+    if (currentUserId) {
+      console.log('Redirecting to:', `/dashboard/${currentUserId}`)
+      router.replace(`/dashboard/${currentUserId}`)
+      return
+    }
+    
+    // If no user ID found, redirect to signin
+    console.log('No user ID found, redirecting to signin')
+    router.replace('/auth/signin')
+  }, [router])
 
   const activeEvents = events.filter((e) => e.status === "active").length
   const currentTemp = weatherData?.current?.temperature || 28

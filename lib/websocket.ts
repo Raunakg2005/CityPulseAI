@@ -26,13 +26,22 @@ class WebSocketClient {
   private maxReconnectAttempts = 5
   private reconnectDelay = 1000
   private url: string
+  private isDisabled: boolean
 
   constructor() {
     this.url = process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:5000/ws"
+    this.isDisabled = this.url === 'disabled'
   }
 
   connect(callbacks: WebSocketCallbacks = {}) {
     this.callbacks = callbacks
+
+    // If WebSocket is disabled, just call onConnect to prevent infinite loading
+    if (this.isDisabled) {
+      console.log("[v0] WebSocket disabled, using mock mode")
+      this.callbacks.onConnect?.()
+      return
+    }
 
     try {
       this.ws = new WebSocket(this.url)
@@ -93,6 +102,11 @@ class WebSocketClient {
   }
 
   private attemptReconnect() {
+    // Don't attempt reconnection if disabled
+    if (this.isDisabled) {
+      return
+    }
+
     if (this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnectAttempts++
       const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1)
@@ -125,7 +139,7 @@ class WebSocketClient {
   }
 
   isConnected(): boolean {
-    return this.ws?.readyState === WebSocket.OPEN
+    return this.isDisabled || this.ws?.readyState === WebSocket.OPEN
   }
 }
 

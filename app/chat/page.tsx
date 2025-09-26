@@ -9,28 +9,20 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { MessageCircle, Users, Zap, Clock, TrendingUp, Sparkles } from "lucide-react"
-import { STRAW_HAT_AGENTS } from "@/lib/agents/agent-definitions"
+import { STRAW_HAT_AGENTS, Agent } from "@/lib/agents/agent-definitions"
 
-interface Agent {
-  id: string
-  name: string
-  role: string
-  description: string
+interface ChatAgent extends Agent {
   specialty: string
   status: "online" | "busy" | "offline"
-  avatar: string
   icon: any
-  color: string
   interactions: number
-  specialties: string[]
-  personality: string
 }
 
 export default function ChatPage() {
-  const [selectedAgent, setSelectedAgent] = useState<Agent | null>(null)
+  const [selectedAgent, setSelectedAgent] = useState<ChatAgent | null>(null)
   const [showAgentSelector, setShowAgentSelector] = useState(true)
   const [showAgentModal, setShowAgentModal] = useState(false)
-  const [agents, setAgents] = useState<Agent[]>([])
+  const [agents, setAgents] = useState<ChatAgent[]>([])
 
   useEffect(() => {
     // Convert STRAW_HAT_AGENTS to the format expected by the chat interface
@@ -46,7 +38,15 @@ export default function ChatPage() {
 
   const handleAgentSelect = (agent: Agent) => {
     console.log("[v0] Agent selected:", agent.name)
-    setSelectedAgent(agent)
+    // Convert Agent to ChatAgent
+    const chatAgent: ChatAgent = {
+      ...agent,
+      specialty: agent.specialties[0],
+      status: "online" as const,
+      icon: MessageCircle,
+      interactions: Math.floor(Math.random() * 100) + 50,
+    }
+    setSelectedAgent(chatAgent)
     setShowAgentSelector(false)
     setShowAgentModal(false)
   }
@@ -131,7 +131,18 @@ export default function ChatPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <AgentStatusIndicator agents={agents} activeAgentId={selectedAgent?.id} className="justify-center" />
+                <AgentStatusIndicator 
+                  agents={agents.map(agent => ({
+                    id: agent.id,
+                    name: agent.name,
+                    role: agent.role,
+                    avatar: agent.avatar,
+                    color: agent.color,
+                    status: agent.status === 'online' ? 'active' as const : 'idle' as const
+                  }))} 
+                  activeAgentId={selectedAgent?.id} 
+                  className="justify-center" 
+                />
               </CardContent>
             </Card>
 
@@ -194,18 +205,34 @@ export default function ChatPage() {
             </Card>
           </div>
         ) : (
-          <div className="grid lg:grid-cols-4 gap-8 h-[calc(100vh-12rem)]">
-            {/* Sidebar */}
-            <div className="lg:col-span-1 space-y-6">
+          <>
+            {/* Mobile Agent Info Button */}
+            <div className="lg:hidden mb-4">
+              <Button
+                variant="outline"
+                onClick={() => setShowAgentModal(true)}
+                className="w-full justify-between"
+              >
+                <div className="flex items-center space-x-2">
+                  <Users className="h-4 w-4" />
+                  <span>{selectedAgent ? `${selectedAgent.name} - ${selectedAgent.role}` : 'Select Agent'}</span>
+                </div>
+                <Badge variant="secondary">Online</Badge>
+              </Button>
+            </div>
+
+            <div className="grid lg:grid-cols-4 gap-6 h-[calc(100vh-12rem)] lg:h-[calc(100vh-10rem)]">
+              {/* Sidebar */}
+              <div className="lg:col-span-1 space-y-4 overflow-y-auto hidden lg:block">
               {selectedAgent && (
-                <Card className="border-2 border-accent/20">
-                  <CardHeader>
-                    <CardTitle className="flex items-center space-x-2 text-lg">
-                      <Users className="h-5 w-5 text-accent" />
+                <Card className="border-2 border-accent/20 flex-shrink-0">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="flex items-center space-x-2 text-base">
+                      <Users className="h-4 w-4 text-accent" />
                       <span>Active Agent</span>
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-0">
                     <div className="flex items-center space-x-3 mb-3">
                       <div className="w-12 h-12 rounded-full bg-gradient-to-r from-accent/20 to-primary/20 flex items-center justify-center">
                         <span className={`text-lg font-bold ${selectedAgent.color}`}>{selectedAgent.name[0]}</span>
@@ -227,14 +254,14 @@ export default function ChatPage() {
                 </Card>
               )}
 
-              <Card className="border-2 border-border/50">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2 text-lg">
-                    <TrendingUp className="h-5 w-5 text-accent" />
+              <Card className="border-2 border-border/50 flex-shrink-0">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center space-x-2 text-base">
+                    <TrendingUp className="h-4 w-4 text-accent" />
                     <span>Chat Stats</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 pt-0">
                   <div className="flex justify-between items-center">
                     <span className="text-sm text-muted-foreground">Messages Today</span>
                     <span className="font-bold">23</span>
@@ -256,14 +283,14 @@ export default function ChatPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-2 border-accent/20">
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2 text-lg">
-                    <Zap className="h-5 w-5 text-accent" />
+              <Card className="border-2 border-accent/20 flex-shrink-0">
+                <CardHeader className="pb-3">
+                  <CardTitle className="flex items-center space-x-2 text-base">
+                    <Zap className="h-4 w-4 text-accent" />
                     <span>Quick Actions</span>
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-2">
+                <CardContent className="space-y-2 pt-0">
                   <Button
                     variant="outline"
                     size="sm"
@@ -291,10 +318,11 @@ export default function ChatPage() {
             </div>
 
             {/* Main Chat */}
-            <div className="lg:col-span-3">
-              <ChatInterface selectedAgent={selectedAgent} onAgentChange={handleAgentChange} />
+            <div className="lg:col-span-3 col-span-1">
+              <ChatInterface />
             </div>
           </div>
+          </>
         )}
       </main>
 
@@ -302,7 +330,7 @@ export default function ChatPage() {
         open={showAgentModal}
         onOpenChange={setShowAgentModal}
         onAgentSelect={handleAgentSelect}
-        agents={agents}
+        agents={STRAW_HAT_AGENTS}
       />
     </div>
   )

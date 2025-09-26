@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server"
 import { SignJWT } from "jose"
+import { getDb } from "@/lib/db/mongo"
+import bcrypt from "bcryptjs"
 
 export async function POST(req: Request) {
   try {
     const { email, password } = await req.json()
 
-    const adminEmail = process.env.ADMIN_EMAIL || "admin@citypulse.com"
-    const adminPassword = process.env.ADMIN_PASSWORD
     const jwtSecret = process.env.JWT_SECRET
 
     if (!jwtSecret) {
@@ -17,22 +17,44 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Email and password required" }, { status: 400 })
     }
 
-    // Basic admin check: only allow admin credentials for now
-    const isAdmin = email === adminEmail && (!!adminPassword ? password === adminPassword : true)
-    if (!isAdmin) {
+    const db = await getDb()
+    const users = db.collection("users")
+
+    // Find user in database
+    const user = await users.findOne({ email })
+    
+    if (!user) {
+      return NextResponse.json({ error: "Invalid credentials" }, { status: 401 })
+    }
+
+    // Verify password
+    const isValidPassword = await bcrypt.compare(password, user.passwordHash)
+    
+    if (!isValidPassword) {
       return NextResponse.json({ error: "Invalid credentials" }, { status: 401 })
     }
 
     const token = await new SignJWT({
       sub: email,
-      role: "admin",
+      role: user.role,
+      userId: user._id.toString(),
     })
       .setProtectedHeader({ alg: "HS256" })
       .setIssuedAt()
       .setExpirationTime("7d")
       .sign(new TextEncoder().encode(jwtSecret))
 
-    const res = NextResponse.json({ success: true })
+    const res = NextResponse.json({ 
+      success: true, 
+      role: user.role,
+      userId: user._id.toString(),
+      user: {
+        id: user._id.toString(),
+        name: user.name,
+        email: user.email,
+        role: user.role
+      }
+    })
     res.cookies.set("auth", token, {
       httpOnly: true,
       secure: true,
@@ -42,6 +64,7 @@ export async function POST(req: Request) {
     })
     return res
   } catch (e) {
+    console.error("Login error:", e)
     return NextResponse.json({ error: "Failed to login" }, { status: 500 })
   }
 }
