@@ -1,21 +1,17 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useParams } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
+import { useParams, useRouter } from "next/navigation"
 import { Navigation } from "@/components/navigation"
-import { User, Edit, Camera, MapPin, Calendar, Mail, Phone } from "lucide-react"
 
 export default function UserProfilePage() {
   const params = useParams()
   const userId = params.userId as string
-
+  const router = useRouter()
+  
+  const [user, setUser] = useState<{_id: string, name: string, email: string} | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const [profile, setProfile] = useState({
     name: "",
@@ -26,87 +22,119 @@ export default function UserProfilePage() {
     joinDate: "",
     avatar: "/pirate-avatar.png"
   })
-  const [loading, setLoading] = useState(true)
-
   const [editForm, setEditForm] = useState(profile)
 
-  // Check if current user can edit this profile
-  const [canEdit, setCanEdit] = useState(false)
+  // Handle client-side mounting
+  useEffect(() => {
+    setMounted(true)
+  }, [])
   
   useEffect(() => {
-    const fetchUserProfile = async () => {
-      try {
-        // Check authentication
-        const currentUserId = localStorage.getItem('currentUserId')
-        const userEmail = localStorage.getItem('userEmail')
-        
-        if (!currentUserId || !userEmail) {
-          // Redirect to signin if not authenticated
-          window.location.href = '/auth/signin'
-          return
-        }
+    if (!mounted) return
 
-        setCanEdit(currentUserId === userId)
+    // Check authentication
+    const currentUserId = localStorage.getItem('currentUserId')
+    const currentUserString = localStorage.getItem('currentUser')
+    
+    console.log('Auth Debug:', { currentUserId, currentUser: currentUserString, userId })
+    
+    if (!currentUserId || !currentUserString) {
+      console.log('Authentication failed - redirecting to signin')
+      router.push('/auth/signin')
+      return
+    }
 
-        // Fetch user profile data
-        const response = await fetch(`/api/users/${userId}`)
-        if (response.ok) {
-          const userData = await response.json()
-          setProfile({
-            name: userData.name || 'User',
-            email: userData.email || '',
-            phone: userData.phone || '',
-            bio: userData.bio || '',
-            location: userData.location || '',
-            joinDate: new Date(userData.createdAt).toLocaleDateString('en-US', { 
-              month: 'long', 
-              year: 'numeric' 
-            }),
-            avatar: userData.avatar || "/pirate-avatar.png"
-          })
-        } else if (response.status === 404) {
-          // User not found
-          console.error('User not found')
-        }
-      } catch (error) {
-        console.error('Failed to fetch user profile:', error)
-      } finally {
-        setLoading(false)
+    try {
+      const currentUser = JSON.parse(currentUserString)
+      
+      // Set user data
+      const userData = {
+        _id: currentUserId,
+        name: currentUser.name || currentUser.email.split('@')[0] || 'User',
+        email: currentUser.email || 'user@example.com'
       }
+      
+      setUser(userData)
+      
+      // Set profile data
+      setProfile({
+        name: userData.name,
+        email: userData.email,
+        phone: '+91 98765 43210',
+        bio: 'Explorer and adventurer discovering Mumbai one street at a time.',
+        location: 'Mumbai, Maharashtra',
+        joinDate: 'September 2024',
+        avatar: "/pirate-avatar.png"
+      })
+      
+      setLoading(false)
+      
+    } catch (error) {
+      console.error('Failed to parse user data:', error)
+      router.push('/auth/signin')
+      return
     }
+  }, [mounted, router])
 
-    if (userId) {
-      fetchUserProfile()
+  // Update edit form when profile changes
+  useEffect(() => {
+    setEditForm({
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      bio: profile.bio,
+      location: profile.location,
+      joinDate: profile.joinDate,
+      avatar: profile.avatar
+    })
+  }, [profile])
+
+  // Handler functions
+  const canEdit = user && user._id === userId
+
+  const handleEditToggle = () => {
+    setIsEditing(!isEditing)
+    if (!isEditing) {
+      setEditForm({
+        name: profile.name,
+        email: profile.email,
+        phone: profile.phone,
+        bio: profile.bio,
+        location: profile.location,
+        joinDate: profile.joinDate,
+        avatar: profile.avatar
+      })
     }
-  }, [userId])
+  }
 
-  const handleSave = () => {
-    setProfile(editForm)
+  const handleSave = (form: any) => {
+    setProfile(prev => ({ ...prev, ...form }))
     setIsEditing(false)
-    // Here you would typically save to your backend
   }
 
   const handleCancel = () => {
-    setEditForm(profile)
     setIsEditing(false)
+    setEditForm({
+      name: profile.name,
+      email: profile.email,
+      phone: profile.phone,
+      bio: profile.bio,
+      location: profile.location,
+      joinDate: profile.joinDate,
+      avatar: profile.avatar
+    })
   }
 
-  const stats = [
-    { label: "Places Explored", value: "28", color: "bg-blue-500" },
-    { label: "Adventures", value: "12", color: "bg-green-500" },
-    { label: "Reviews", value: "45", color: "bg-purple-500" },
-    { label: "Photos", value: "89", color: "bg-orange-500" }
-  ]
-
-  if (loading) {
+  // Show loading while mounting or checking auth
+  if (!mounted || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
+      <div className="min-h-screen bg-background dark:bg-gray-900">
         <Navigation />
         <main className="container mx-auto p-6">
           <div className="flex items-center justify-center h-96">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-white mx-auto mb-4"></div>
-              <p className="text-white">Loading profile...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-foreground dark:text-white">Loading profile...</p>
             </div>
           </div>
         </main>
@@ -114,249 +142,288 @@ export default function UserProfilePage() {
     )
   }
 
-  if (!profile.name) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
-        <Navigation />
-        <main className="container mx-auto p-6">
-          <div className="text-center py-12">
-            <h1 className="text-2xl font-bold mb-4 text-white">Profile Not Found</h1>
-            <p className="text-blue-200">The profile you're looking for doesn't exist.</p>
-          </div>
-        </main>
-      </div>
-    )
+  if (!user) {
+    return null // Will redirect to login
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-900 via-indigo-900 to-purple-900">
+    <div className="min-h-screen bg-background dark:bg-gray-900">
       <Navigation />
       
       <main className="container mx-auto p-6 space-y-8">
         {/* Profile Header */}
-        <Card className="border-0 shadow-2xl bg-white/10 backdrop-blur-md">
-          <CardContent className="p-8">
+        <div className="bg-card dark:bg-gray-800 border border-border dark:border-gray-700 rounded-lg shadow-lg">
+          <div className="p-8">
             <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
               <div className="relative">
-                <Avatar className="h-32 w-32 border-4 border-white/20">
-                  <AvatarImage src={profile.avatar} alt={profile.name} />
-                  <AvatarFallback className="text-2xl bg-gradient-to-br from-blue-500 to-purple-500">
+                <div className="h-32 w-32 border-4 border-border rounded-full bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
+                  <img 
+                    src={profile.avatar} 
+                    alt={profile.name}
+                    className="h-28 w-28 rounded-full object-cover"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement
+                      target.style.display = 'none'
+                      const fallback = target.nextElementSibling as HTMLElement
+                      if (fallback) fallback.style.display = 'flex'
+                    }}
+                  />
+                  <div className="hidden h-28 w-28 rounded-full bg-gradient-to-br from-primary to-accent items-center justify-center text-2xl font-bold text-white">
                     {profile.name.split(' ').map(n => n[0]).join('')}
-                  </AvatarFallback>
-                </Avatar>
-                {canEdit && isEditing && (
-                  <Button
-                    size="icon"
-                    variant="secondary"
-                    className="absolute -bottom-2 -right-2 rounded-full h-8 w-8"
-                  >
-                    <Camera className="h-4 w-4" />
-                  </Button>
-                )}
+                  </div>
+                </div>
               </div>
               
               <div className="flex-1 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   <div>
-                    <h1 className="text-3xl font-bold text-white">{profile.name}</h1>
-                    <p className="text-blue-200 flex items-center gap-2 mt-1">
-                      <MapPin className="h-4 w-4" />
-                      {profile.location}
+                    <h1 className="text-3xl font-bold text-foreground">{profile.name}</h1>
+                    <p className="text-muted-foreground dark:text-gray-400 flex items-center gap-2 mt-1">
+                      📍 {profile.location}
                     </p>
                   </div>
                   
                   {canEdit && (
-                    <Button
-                      onClick={() => setIsEditing(!isEditing)}
-                      variant={isEditing ? "secondary" : "default"}
-                      className="treasure-glow"
+                    <button
+                      onClick={handleEditToggle}
+                      className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors flex items-center gap-2"
                     >
-                      <Edit className="h-4 w-4 mr-2" />
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
                       {isEditing ? "Cancel" : "Edit Profile"}
-                    </Button>
+                    </button>
                   )}
                 </div>
                 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  {stats.map((stat, index) => (
-                    <div key={index} className="text-center">
-                      <div className={`${stat.color} text-white rounded-lg p-3 mb-2`}>
-                        <div className="text-2xl font-bold">{stat.value}</div>
-                      </div>
-                      <div className="text-sm text-blue-200">{stat.label}</div>
+                  <div className="text-center">
+                    <div className="bg-blue-500 text-white rounded-lg p-3 mb-2">
+                      <div className="text-2xl font-bold">28</div>
                     </div>
-                  ))}
+                    <div className="text-sm text-muted-foreground dark:text-gray-400">Places Explored</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="bg-green-500 text-white rounded-lg p-3 mb-2">
+                      <div className="text-2xl font-bold">12</div>
+                    </div>
+                    <div className="text-sm text-muted-foreground dark:text-gray-400">Adventures</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="bg-purple-500 text-white rounded-lg p-3 mb-2">
+                      <div className="text-2xl font-bold">45</div>
+                    </div>
+                    <div className="text-sm text-muted-foreground dark:text-gray-400">Reviews</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="bg-orange-500 text-white rounded-lg p-3 mb-2">
+                      <div className="text-2xl font-bold">89</div>
+                    </div>
+                    <div className="text-sm text-muted-foreground dark:text-gray-400">Photos</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
         {/* Profile Details */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Personal Information */}
-          <Card className="border-0 shadow-2xl bg-white/10 backdrop-blur-md">
-            <CardHeader>
-              <CardTitle className="text-white flex items-center gap-2">
-                <User className="h-5 w-5" />
-                {canEdit ? "Personal Information" : "Profile Information"}
-              </CardTitle>
-              <CardDescription className="text-blue-200">
+          <div className="bg-card dark:bg-gray-800 border border-border dark:border-gray-700 rounded-lg shadow-lg">
+            <div className="p-6">
+              <div className="flex items-center gap-2 mb-4">
+                <svg className="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <h3 className="text-xl font-semibold text-foreground">
+                  {canEdit ? "Personal Information" : "Profile Information"}
+                </h3>
+              </div>
+              <p className="text-muted-foreground mb-6">
                 {canEdit ? "Manage your personal details" : "User profile details"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+              </p>
+              
               {isEditing && canEdit ? (
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="name" className="text-white">Full Name</Label>
-                    <Input
+                    <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1">Full Name</label>
+                    <input
                       id="name"
+                      type="text"
                       value={editForm.name}
                       onChange={(e) => setEditForm({...editForm, name: e.target.value})}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                      className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="email" className="text-white">Email Address</Label>
-                    <Input
+                    <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">Email Address</label>
+                    <input
                       id="email"
                       type="email"
                       value={editForm.email}
                       onChange={(e) => setEditForm({...editForm, email: e.target.value})}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                      className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="phone" className="text-white">Phone Number</Label>
-                    <Input
+                    <label htmlFor="phone" className="block text-sm font-medium text-foreground mb-1">Phone Number</label>
+                    <input
                       id="phone"
+                      type="text"
                       value={editForm.phone}
                       onChange={(e) => setEditForm({...editForm, phone: e.target.value})}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                      className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="location" className="text-white">Location</Label>
-                    <Input
+                    <label htmlFor="location" className="block text-sm font-medium text-foreground mb-1">Location</label>
+                    <input
                       id="location"
+                      type="text"
                       value={editForm.location}
                       onChange={(e) => setEditForm({...editForm, location: e.target.value})}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                      className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   
                   <div>
-                    <Label htmlFor="bio" className="text-white">Bio</Label>
-                    <Textarea
+                    <label htmlFor="bio" className="block text-sm font-medium text-foreground mb-1">Bio</label>
+                    <textarea
                       id="bio"
                       value={editForm.bio}
                       onChange={(e) => setEditForm({...editForm, bio: e.target.value})}
                       rows={4}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/50"
+                      className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                   </div>
                   
                   <div className="flex gap-3 pt-4">
-                    <Button onClick={handleSave} className="treasure-glow flex-1">
+                    <button 
+                      onClick={() => handleSave(editForm)} 
+                      className="flex-1 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors"
+                    >
                       Save Changes
-                    </Button>
-                    <Button onClick={handleCancel} variant="outline" className="flex-1">
+                    </button>
+                    <button 
+                      onClick={handleCancel} 
+                      className="flex-1 px-4 py-2 border border-border rounded-lg text-foreground hover:bg-accent transition-colors"
+                    >
                       Cancel
-                    </Button>
+                    </button>
                   </div>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
-                    <Mail className="h-5 w-5 text-blue-400" />
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10">
+                    <svg className="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
                     <div>
-                      <div className="text-sm text-blue-200">Email</div>
-                      <div className="text-white">{profile.email}</div>
+                      <div className="text-sm text-muted-foreground">Email</div>
+                      <div className="text-foreground">{profile.email}</div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
-                    <Phone className="h-5 w-5 text-blue-400" />
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10">
+                    <svg className="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                    </svg>
                     <div>
-                      <div className="text-sm text-blue-200">Phone</div>
-                      <div className="text-white">{profile.phone}</div>
+                      <div className="text-sm text-muted-foreground">Phone</div>
+                      <div className="text-foreground">{profile.phone}</div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
-                    <MapPin className="h-5 w-5 text-blue-400" />
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10">
+                    <svg className="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
                     <div>
-                      <div className="text-sm text-blue-200">Location</div>
-                      <div className="text-white">{profile.location}</div>
+                      <div className="text-sm text-muted-foreground">Location</div>
+                      <div className="text-foreground">{profile.location}</div>
                     </div>
                   </div>
                   
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-white/5">
-                    <Calendar className="h-5 w-5 text-blue-400" />
+                  <div className="flex items-center gap-3 p-3 rounded-lg bg-accent/10">
+                    <svg className="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3a4 4 0 118 0v4m-4 5a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
                     <div>
-                      <div className="text-sm text-blue-200">Member Since</div>
-                      <div className="text-white">{profile.joinDate}</div>
+                      <div className="text-sm text-muted-foreground">Member Since</div>
+                      <div className="text-foreground">{profile.joinDate}</div>
                     </div>
                   </div>
+
+                  {canEdit && (
+                    <button 
+                      onClick={() => setIsEditing(true)} 
+                      className="w-full mt-4 px-4 py-2 border border-border rounded-lg text-foreground hover:bg-accent transition-colors flex items-center justify-center gap-2"
+                    >
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                      </svg>
+                      Edit Information
+                    </button>
+                  )}
                 </div>
               )}
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* About Section */}
-          <Card className="border-0 shadow-2xl bg-white/10 backdrop-blur-md">
-            <CardHeader>
-              <CardTitle className="text-white">About</CardTitle>
-              <CardDescription className="text-blue-200">
+          <div className="bg-card dark:bg-gray-800 border border-border dark:border-gray-700 rounded-lg shadow-lg">
+            <div className="p-6">
+              <h3 className="text-xl font-semibold text-foreground mb-2">About</h3>
+              <p className="text-muted-foreground mb-6">
                 Explorer interests and achievements
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
+              </p>
+              
               <div className="space-y-4">
-                <p className="text-white/90 leading-relaxed">{profile.bio}</p>
+                <p className="text-foreground/90 leading-relaxed">{profile.bio}</p>
                 
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-white">Interests</h4>
+                  <h4 className="font-semibold text-foreground">Interests</h4>
                   <div className="flex flex-wrap gap-2">
-                    <Badge variant="secondary" className="bg-blue-500/20 text-blue-200 border-blue-500/30">
+                    <span className="px-2 py-1 bg-blue-500/20 text-blue-600 dark:text-blue-400 border border-blue-500/30 rounded-md text-sm">
                       City Exploration
-                    </Badge>
-                    <Badge variant="secondary" className="bg-green-500/20 text-green-200 border-green-500/30">
+                    </span>
+                    <span className="px-2 py-1 bg-green-500/20 text-green-600 dark:text-green-400 border border-green-500/30 rounded-md text-sm">
                       Street Food
-                    </Badge>
-                    <Badge variant="secondary" className="bg-purple-500/20 text-purple-200 border-purple-500/30">
+                    </span>
+                    <span className="px-2 py-1 bg-purple-500/20 text-purple-600 dark:text-purple-400 border border-purple-500/30 rounded-md text-sm">
                       Photography
-                    </Badge>
-                    <Badge variant="secondary" className="bg-orange-500/20 text-orange-200 border-orange-500/30">
+                    </span>
+                    <span className="px-2 py-1 bg-orange-500/20 text-orange-600 dark:text-orange-400 border border-orange-500/30 rounded-md text-sm">
                       Local Culture
-                    </Badge>
+                    </span>
                   </div>
                 </div>
                 
                 <div className="space-y-3">
-                  <h4 className="font-semibold text-white">Achievements</h4>
+                  <h4 className="font-semibold text-foreground">Achievements</h4>
                   <div className="space-y-2">
-                    <div className="flex items-center gap-3 p-2 rounded bg-white/5">
+                    <div className="flex items-center gap-3 p-2 rounded bg-accent/10">
                       <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
-                      <span className="text-white/90">Explorer - Discovered 25+ locations</span>
+                      <span className="text-foreground/90">Explorer - Discovered 25+ locations</span>
                     </div>
-                    <div className="flex items-center gap-3 p-2 rounded bg-white/5">
+                    <div className="flex items-center gap-3 p-2 rounded bg-accent/10">
                       <div className="w-2 h-2 bg-blue-400 rounded-full"></div>
-                      <span className="text-white/90">Navigator - Expert in Mumbai routes</span>
+                      <span className="text-foreground/90">Navigator - Expert in Mumbai routes</span>
                     </div>
-                    <div className="flex items-center gap-3 p-2 rounded bg-white/5">
+                    <div className="flex items-center gap-3 p-2 rounded bg-accent/10">
                       <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-                      <span className="text-white/90">Photographer - 50+ amazing shots</span>
+                      <span className="text-foreground/90">Photographer - 50+ amazing shots</span>
                     </div>
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         </div>
       </main>
     </div>

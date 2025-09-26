@@ -1,183 +1,152 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Switch } from "@/components/ui/switch"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { useTheme } from "next-themes"
 import { Navigation } from "@/components/navigation"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Separator } from "@/components/ui/separator"
-import {
-  User,
-  Settings,
-  Bell,
-  Shield,
-  MapPin,
-  Smartphone,
-  Mail,
-  Globe,
-  Eye,
-  Lock,
-  Trash2,
-  Save,
-  ArrowLeft,
-  CheckCircle2,
-  AlertCircle,
-  Camera,
-} from "lucide-react"
-import Link from "next/link"
-
-type UserSettings = {
-  // Profile Settings
-  name: string
-  email: string
-  bio: string
-  location: string
-  avatar: string
-  phone?: string
-  website?: string
-  
-  // Privacy Settings
-  profileVisibility: "public" | "private" | "friends"
-  showEmail: boolean
-  showPhone: boolean
-  showLocation: boolean
-  
-  // Notification Settings
-  emailNotifications: boolean
-  pushNotifications: boolean
-  smsNotifications: boolean
-  weeklyDigest: boolean
-  eventReminders: boolean
-  trafficAlerts: boolean
-  weatherUpdates: boolean
-  
-  // App Settings
-  theme: "light" | "dark" | "system"
-  language: string
-  units: "metric" | "imperial"
-  defaultMapType: "roadmap" | "satellite" | "hybrid" | "terrain"
-  
-  // Advanced Settings
-  dataSharing: boolean
-  analytics: boolean
-  locationTracking: boolean
-  autoBackup: boolean
-}
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Switch } from "@/components/ui/switch"
+import { Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Bell, Shield, Settings, Save, User, Moon, Sun, Globe, Volume2 } from "lucide-react"
 
 export default function UserSettingsPage() {
   const params = useParams()
   const router = useRouter()
   const userId = params?.userId as string
-  
-  const [settings, setSettings] = useState<UserSettings | null>(null)
+  const { theme, setTheme } = useTheme()
+  const [user, setUser] = useState<{ _id: string; name: string; email: string } | null>(null)
   const [loading, setLoading] = useState(true)
+  const [mounted, setMounted] = useState(false)
   const [saving, setSaving] = useState(false)
-  const [success, setSuccess] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [isOwnProfile, setIsOwnProfile] = useState(false)
+  
+  const [settings, setSettings] = useState({
+    notifications: {
+      traffic: true,
+      weather: true,
+      events: false,
+      ai: true,
+    },
+    privacy: {
+      shareLocation: true,
+      publicProfile: false,
+      dataCollection: true,
+    },
+    preferences: {
+      language: "en",
+      units: "metric",
+    },
+  })
+
+  // Handle client-side mounting to prevent hydration issues
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  // Load saved settings from localStorage
+  useEffect(() => {
+    if (!mounted) return
+    
+    const savedSettings = localStorage.getItem('userSettings')
+    if (savedSettings) {
+      try {
+        const parsed = JSON.parse(savedSettings)
+        setSettings(prev => ({ ...prev, ...parsed }))
+      } catch (error) {
+        console.error('Failed to parse saved settings:', error)
+      }
+    }
+  }, [mounted])
 
   useEffect(() => {
-    const fetchUserSettings = async () => {
-      try {
-        const response = await fetch(`/api/users/${userId}/settings`)
-        if (response.ok) {
-          const userSettings = await response.json()
-          setSettings(userSettings)
-          
-          // Check if this is the current user's own settings
-          const currentUserId = localStorage.getItem('currentUserId')
-          setIsOwnProfile(currentUserId === userId)
-        } else {
-          setError("Failed to load settings")
-        }
-      } catch (error) {
-        console.error('Failed to fetch user settings:', error)
-        setError("Failed to load settings")
-      } finally {
-        setLoading(false)
-      }
+    if (!mounted) return
+
+    // Check authentication
+    const currentUserId = localStorage.getItem('currentUserId')
+    const currentUserString = localStorage.getItem('currentUser')
+    
+    if (!currentUserId || !currentUserString) {
+      router.push('/auth/signin')
+      return
     }
 
-    if (userId) {
-      fetchUserSettings()
+    // Check if this is the user's own settings page
+    if (currentUserId !== userId) {
+      router.push(`/dashboard/${currentUserId}/settings`)
+      return
     }
-  }, [userId])
-
-  const handleSettingChange = (key: keyof UserSettings, value: any) => {
-    if (!settings) return
-    setSettings({ ...settings, [key]: value })
-  }
-
-  const handleSaveSettings = async () => {
-    if (!settings || !isOwnProfile) return
-
-    setSaving(true)
-    setError(null)
-    setSuccess(null)
 
     try {
-      const response = await fetch(`/api/users/${userId}/settings`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(settings),
+      const currentUser = JSON.parse(currentUserString)
+      
+      // Set user data
+      setUser({
+        _id: currentUserId,
+        name: currentUser.name || currentUser.email.split('@')[0] || 'User',
+        email: currentUser.email
       })
-
-      if (response.ok) {
-        setSuccess("Settings saved successfully!")
-        setTimeout(() => setSuccess(null), 3000)
-      } else {
-        const data = await response.json()
-        setError(data.error || "Failed to save settings")
-      }
     } catch (error) {
-      setError("Network error. Please try again.")
+      console.error('Failed to parse user data:', error)
+      router.push('/auth/signin')
+      return
+    }
+    
+    setLoading(false)
+  }, [mounted, router, userId])
+
+  const handleSave = async () => {
+    setSaving(true)
+    try {
+      // Save settings to localStorage
+      const settingsToSave = {
+        ...settings,
+        preferences: {
+          ...settings.preferences,
+          theme: theme || "system"
+        }
+      }
+      
+      localStorage.setItem('userSettings', JSON.stringify(settingsToSave))
+      
+      // Simulate API call
+      await new Promise(resolve => setTimeout(resolve, 1000))
+      console.log("Saving settings:", settingsToSave)
+      // Here you would typically save to backend
+      
+      // Show success message with theme info
+      const event = new CustomEvent('showToast', {
+        detail: {
+          title: 'Settings saved!',
+          description: `Theme: ${theme}, Language: ${settings.preferences.language}, and all preferences updated successfully.`,
+          variant: 'success'
+        }
+      })
+      window.dispatchEvent(event)
+    } catch (error) {
+      console.error('Failed to save settings:', error)
+      const event = new CustomEvent('showToast', {
+        detail: {
+          title: 'Error saving settings',
+          description: 'Please try again later.',
+          variant: 'destructive'
+        }
+      })
+      window.dispatchEvent(event)
     } finally {
       setSaving(false)
     }
   }
 
-  const handleDeleteAccount = async () => {
-    if (!confirm("Are you sure you want to delete your account? This action cannot be undone.")) {
-      return
-    }
-
-    try {
-      const response = await fetch(`/api/users/${userId}`, {
-        method: 'DELETE',
-      })
-
-      if (response.ok) {
-        // Clear local storage and redirect to home
-        localStorage.removeItem('currentUserId')
-        localStorage.removeItem('currentUser')
-        router.push('/')
-      } else {
-        setError("Failed to delete account")
-      }
-    } catch (error) {
-      setError("Network error. Please try again.")
-    }
-  }
-
-  if (loading) {
+  // Show loading while mounting or checking auth
+  if (!mounted || loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 dark:from-gray-900 dark:to-slate-800">
         <Navigation />
-        <main className="container mx-auto px-4 py-8">
+        <main className="container mx-auto p-6">
           <div className="flex items-center justify-center h-96">
             <div className="text-center">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-accent mx-auto mb-4"></div>
-              <p className="text-muted-foreground">Loading settings...</p>
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+              <p className="text-foreground dark:text-white">Loading settings...</p>
             </div>
           </div>
         </main>
@@ -185,515 +154,313 @@ export default function UserSettingsPage() {
     )
   }
 
-  if (!settings) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
-        <Navigation />
-        <main className="container mx-auto px-4 py-8">
-          <div className="text-center py-12">
-            <h1 className="text-2xl font-bold mb-4">Settings Not Found</h1>
-            <p className="text-muted-foreground">Unable to load user settings.</p>
-          </div>
-        </main>
-      </div>
-    )
-  }
-
-  if (!isOwnProfile) {
-    return (
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
-        <Navigation />
-        <main className="container mx-auto px-4 py-8">
-          <div className="text-center py-12">
-            <h1 className="text-2xl font-bold mb-4">Access Denied</h1>
-            <p className="text-muted-foreground">You can only view and edit your own settings.</p>
-            <Button className="mt-4" onClick={() => router.back()}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Go Back
-            </Button>
-          </div>
-        </main>
-      </div>
-    )
+  if (!user) {
+    return null // Will redirect to login
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-gray-100 dark:from-gray-900 dark:to-slate-800">
       <Navigation />
 
       <main className="container mx-auto px-4 py-8">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-          <Button variant="outline" size="icon" onClick={() => router.back()}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold font-[var(--font-lucky)]">Settings</h1>
-            <p className="text-muted-foreground">Manage your account and preferences</p>
-          </div>
-        </div>
-
-        {/* Alerts */}
-        {error && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
-
-        {success && (
-          <Alert className="mb-6 border-green-500 text-green-700">
-            <CheckCircle2 className="h-4 w-4" />
-            <AlertDescription>{success}</AlertDescription>
-          </Alert>
-        )}
-
-        <div className="grid lg:grid-cols-4 gap-8">
-          {/* Settings Navigation */}
-          <div className="lg:col-span-1">
-            <Tabs defaultValue="profile" orientation="vertical" className="w-full">
-              <TabsList className="flex flex-col h-auto space-y-1">
-                <TabsTrigger value="profile" className="w-full justify-start">
-                  <User className="mr-2 h-4 w-4" />
-                  Profile
-                </TabsTrigger>
-                <TabsTrigger value="privacy" className="w-full justify-start">
-                  <Shield className="mr-2 h-4 w-4" />
-                  Privacy
-                </TabsTrigger>
-                <TabsTrigger value="notifications" className="w-full justify-start">
-                  <Bell className="mr-2 h-4 w-4" />
-                  Notifications
-                </TabsTrigger>
-                <TabsTrigger value="preferences" className="w-full justify-start">
-                  <Settings className="mr-2 h-4 w-4" />
-                  Preferences
-                </TabsTrigger>
-                <TabsTrigger value="advanced" className="w-full justify-start">
-                  <Lock className="mr-2 h-4 w-4" />
-                  Advanced
-                </TabsTrigger>
-              </TabsList>
-
-              {/* Settings Content */}
-              <div className="lg:col-span-3 ml-8">
-                <TabsContent value="profile" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Profile Information</CardTitle>
-                      <CardDescription>Update your personal information and profile picture</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      {/* Avatar Upload */}
-                      <div className="flex items-center gap-4">
-                        <Avatar className="h-20 w-20">
-                          <AvatarImage src={settings.avatar} alt="Profile" />
-                          <AvatarFallback className="text-lg">
-                            {settings.name.split(' ').map(n => n[0]).join('').toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div>
-                          <Button variant="outline">
-                            <Camera className="mr-2 h-4 w-4" />
-                            Change Photo
-                          </Button>
-                          <p className="text-sm text-muted-foreground mt-1">JPG, PNG or GIF. Max 5MB.</p>
-                        </div>
-                      </div>
-
-                      <Separator />
-
-                      {/* Basic Info */}
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="name">Full Name</Label>
-                          <Input
-                            id="name"
-                            value={settings.name}
-                            onChange={(e) => handleSettingChange('name', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="email">Email</Label>
-                          <Input
-                            id="email"
-                            type="email"
-                            value={settings.email}
-                            onChange={(e) => handleSettingChange('email', e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="bio">Bio</Label>
-                        <Textarea
-                          id="bio"
-                          placeholder="Tell us about yourself..."
-                          value={settings.bio}
-                          onChange={(e) => handleSettingChange('bio', e.target.value)}
-                          rows={3}
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="location">Location</Label>
-                          <Input
-                            id="location"
-                            placeholder="City, Country"
-                            value={settings.location}
-                            onChange={(e) => handleSettingChange('location', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="phone">Phone (Optional)</Label>
-                          <Input
-                            id="phone"
-                            type="tel"
-                            placeholder="+91 XXX XXX XXXX"
-                            value={settings.phone || ''}
-                            onChange={(e) => handleSettingChange('phone', e.target.value)}
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <Label htmlFor="website">Website (Optional)</Label>
-                        <Input
-                          id="website"
-                          type="url"
-                          placeholder="https://yourwebsite.com"
-                          value={settings.website || ''}
-                          onChange={(e) => handleSettingChange('website', e.target.value)}
-                        />
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-
-                <TabsContent value="privacy" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Privacy Settings</CardTitle>
-                      <CardDescription>Control who can see your information</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div>
-                        <Label htmlFor="profileVisibility">Profile Visibility</Label>
-                        <Select
-                          value={settings.profileVisibility}
-                          onValueChange={(value: "public" | "private" | "friends") => 
-                            handleSettingChange('profileVisibility', value)
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="public">Public - Anyone can view</SelectItem>
-                            <SelectItem value="friends">Friends only</SelectItem>
-                            <SelectItem value="private">Private - Only you</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      <Separator />
-
-                      <div className="space-y-4">
-                        <h4 className="font-medium">Show in profile</h4>
-                        
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <Mail className="h-4 w-4" />
-                            <span>Email address</span>
-                          </div>
-                          <Switch
-                            checked={settings.showEmail}
-                            onCheckedChange={(checked) => handleSettingChange('showEmail', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <Smartphone className="h-4 w-4" />
-                            <span>Phone number</span>
-                          </div>
-                          <Switch
-                            checked={settings.showPhone}
-                            onCheckedChange={(checked) => handleSettingChange('showPhone', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4" />
-                            <span>Location</span>
-                          </div>
-                          <Switch
-                            checked={settings.showLocation}
-                            onCheckedChange={(checked) => handleSettingChange('showLocation', checked)}
-                          />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-
-                <TabsContent value="notifications" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Notification Preferences</CardTitle>
-                      <CardDescription>Choose how you want to be notified</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Email Notifications</p>
-                            <p className="text-sm text-muted-foreground">Receive notifications via email</p>
-                          </div>
-                          <Switch
-                            checked={settings.emailNotifications}
-                            onCheckedChange={(checked) => handleSettingChange('emailNotifications', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Push Notifications</p>
-                            <p className="text-sm text-muted-foreground">Receive push notifications in browser</p>
-                          </div>
-                          <Switch
-                            checked={settings.pushNotifications}
-                            onCheckedChange={(checked) => handleSettingChange('pushNotifications', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">SMS Notifications</p>
-                            <p className="text-sm text-muted-foreground">Receive notifications via SMS</p>
-                          </div>
-                          <Switch
-                            checked={settings.smsNotifications}
-                            onCheckedChange={(checked) => handleSettingChange('smsNotifications', checked)}
-                          />
-                        </div>
-                      </div>
-
-                      <Separator />
-
-                      <div className="space-y-4">
-                        <h4 className="font-medium">Notification Types</h4>
-                        
-                        <div className="flex items-center justify-between">
-                          <span>Weekly digest</span>
-                          <Switch
-                            checked={settings.weeklyDigest}
-                            onCheckedChange={(checked) => handleSettingChange('weeklyDigest', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span>Event reminders</span>
-                          <Switch
-                            checked={settings.eventReminders}
-                            onCheckedChange={(checked) => handleSettingChange('eventReminders', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span>Traffic alerts</span>
-                          <Switch
-                            checked={settings.trafficAlerts}
-                            onCheckedChange={(checked) => handleSettingChange('trafficAlerts', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span>Weather updates</span>
-                          <Switch
-                            checked={settings.weatherUpdates}
-                            onCheckedChange={(checked) => handleSettingChange('weatherUpdates', checked)}
-                          />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-
-                <TabsContent value="preferences" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>App Preferences</CardTitle>
-                      <CardDescription>Customize your app experience</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label>Theme</Label>
-                          <Select
-                            value={settings.theme}
-                            onValueChange={(value: "light" | "dark" | "system") => 
-                              handleSettingChange('theme', value)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="light">Light</SelectItem>
-                              <SelectItem value="dark">Dark</SelectItem>
-                              <SelectItem value="system">System</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <Label>Language</Label>
-                          <Select
-                            value={settings.language}
-                            onValueChange={(value) => handleSettingChange('language', value)}
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="en">English</SelectItem>
-                              <SelectItem value="hi">Hindi</SelectItem>
-                              <SelectItem value="mr">Marathi</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label>Units</Label>
-                          <Select
-                            value={settings.units}
-                            onValueChange={(value: "metric" | "imperial") => 
-                              handleSettingChange('units', value)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="metric">Metric (km, °C)</SelectItem>
-                              <SelectItem value="imperial">Imperial (mi, °F)</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <Label>Default Map Type</Label>
-                          <Select
-                            value={settings.defaultMapType}
-                            onValueChange={(value: "roadmap" | "satellite" | "hybrid" | "terrain") => 
-                              handleSettingChange('defaultMapType', value)
-                            }
-                          >
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="roadmap">Roadmap</SelectItem>
-                              <SelectItem value="satellite">Satellite</SelectItem>
-                              <SelectItem value="hybrid">Hybrid</SelectItem>
-                              <SelectItem value="terrain">Terrain</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
-
-                <TabsContent value="advanced" className="space-y-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Advanced Settings</CardTitle>
-                      <CardDescription>Data and security preferences</CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-6">
-                      <div className="space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Data Sharing</p>
-                            <p className="text-sm text-muted-foreground">Share anonymous usage data to improve the app</p>
-                          </div>
-                          <Switch
-                            checked={settings.dataSharing}
-                            onCheckedChange={(checked) => handleSettingChange('dataSharing', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Analytics</p>
-                            <p className="text-sm text-muted-foreground">Help us improve with usage analytics</p>
-                          </div>
-                          <Switch
-                            checked={settings.analytics}
-                            onCheckedChange={(checked) => handleSettingChange('analytics', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Location Tracking</p>
-                            <p className="text-sm text-muted-foreground">Allow app to access your location</p>
-                          </div>
-                          <Switch
-                            checked={settings.locationTracking}
-                            onCheckedChange={(checked) => handleSettingChange('locationTracking', checked)}
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <p className="font-medium">Auto Backup</p>
-                            <p className="text-sm text-muted-foreground">Automatically backup your data</p>
-                          </div>
-                          <Switch
-                            checked={settings.autoBackup}
-                            onCheckedChange={(checked) => handleSettingChange('autoBackup', checked)}
-                          />
-                        </div>
-                      </div>
-
-                      <Separator />
-
-                      <div className="bg-destructive/10 p-4 rounded-lg">
-                        <h4 className="font-medium text-destructive mb-2">Danger Zone</h4>
-                        <p className="text-sm text-muted-foreground mb-4">
-                          Once you delete your account, there is no going back. Please be certain.
-                        </p>
-                        <Button variant="destructive" onClick={handleDeleteAccount}>
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Delete Account
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </TabsContent>
+        <div className="max-w-4xl mx-auto">
+          {/* Header */}
+          <div className="mb-8">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 bg-primary/10 dark:bg-primary/20 rounded-lg">
+                <Settings className="h-6 w-6 text-primary" />
               </div>
-            </Tabs>
+              <h1 className="text-3xl font-bold text-foreground">Settings</h1>
+            </div>
+            <p className="text-lg text-muted-foreground">
+              Customize your CityPulse experience, {user?.name}
+            </p>
           </div>
-        </div>
 
-        {/* Save Button */}
-        <div className="fixed bottom-8 right-8">
-          <Button
-            onClick={handleSaveSettings}
-            disabled={saving}
-            className="shadow-lg treasure-glow"
-            size="lg"
-          >
-            <Save className="mr-2 h-4 w-4" />
-            {saving ? "Saving..." : "Save Changes"}
-          </Button>
+          <div className="grid gap-6">
+            {/* Notifications Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="h-5 w-5 text-primary" />
+                  Notifications
+                </CardTitle>
+                <CardDescription>
+                  Manage how you receive notifications and alerts
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Traffic Alerts</div>
+                    <div className="text-sm text-muted-foreground">
+                      Get notified about traffic conditions and route changes
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.notifications.traffic}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        notifications: { ...settings.notifications, traffic: checked },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Weather Updates</div>
+                    <div className="text-sm text-muted-foreground">
+                      Receive weather forecasts and severe weather alerts
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.notifications.weather}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        notifications: { ...settings.notifications, weather: checked },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Local Events</div>
+                    <div className="text-sm text-muted-foreground">
+                      Stay informed about events happening in your area
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.notifications.events}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        notifications: { ...settings.notifications, events: checked },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">AI Crew Suggestions</div>
+                    <div className="text-sm text-muted-foreground">
+                      Get proactive suggestions and tips from your AI crew
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.notifications.ai}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        notifications: { ...settings.notifications, ai: checked },
+                      })
+                    }
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Privacy & Security Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="h-5 w-5 text-primary" />
+                  Privacy & Security
+                </CardTitle>
+                <CardDescription>
+                  Control your privacy settings and data sharing preferences
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Location Sharing</div>
+                    <div className="text-sm text-muted-foreground">
+                      Allow AI agents to access your location for better recommendations
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.privacy.shareLocation}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        privacy: { ...settings.privacy, shareLocation: checked },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Public Profile</div>
+                    <div className="text-sm text-muted-foreground">
+                      Make your profile visible to other CityPulse users
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.privacy.publicProfile}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        privacy: { ...settings.privacy, publicProfile: checked },
+                      })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center justify-between space-x-4">
+                  <div className="flex-1 space-y-1">
+                    <div className="font-medium">Data Collection</div>
+                    <div className="text-sm text-muted-foreground">
+                      Allow anonymous usage data collection to improve services
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.privacy.dataCollection}
+                    onCheckedChange={(checked) =>
+                      setSettings({
+                        ...settings,
+                        privacy: { ...settings.privacy, dataCollection: checked },
+                      })
+                    }
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Preferences Card */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="h-5 w-5 text-primary" />
+                  Preferences
+                </CardTitle>
+                <CardDescription>
+                  Customize your app appearance and behavior
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    {theme === 'dark' ? (
+                      <Moon className="h-4 w-4 text-blue-500" />
+                    ) : theme === 'light' ? (
+                      <Sun className="h-4 w-4 text-yellow-500" />
+                    ) : (
+                      <Settings className="h-4 w-4 text-gray-500" />
+                    )}
+                    Theme
+                    <span className="text-xs text-muted-foreground ml-1">
+                      (Currently: {theme === 'system' ? 'Auto' : theme === 'dark' ? 'Dark' : 'Light'})
+                    </span>
+                  </label>
+                  <Select 
+                    value={theme || "system"} 
+                    onValueChange={(value) => setTheme(value)}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select theme" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="light">
+                        <div className="flex items-center gap-2">
+                          <Sun className="h-4 w-4" />
+                          Light
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="dark">
+                        <div className="flex items-center gap-2">
+                          <Moon className="h-4 w-4" />
+                          Dark
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="system">
+                        <div className="flex items-center gap-2">
+                          <Settings className="h-4 w-4" />
+                          System
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    Language
+                  </label>
+                  <Select 
+                    value={settings.preferences.language} 
+                    onValueChange={(value) =>
+                      setSettings({
+                        ...settings,
+                        preferences: { ...settings.preferences, language: value },
+                      })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="en">🇺🇸 English</SelectItem>
+                      <SelectItem value="hi">🇮🇳 हिंदी (Hindi)</SelectItem>
+                      <SelectItem value="mr">🇮🇳 मराठी (Marathi)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-sm font-medium flex items-center gap-2">
+                    <Volume2 className="h-4 w-4" />
+                    Units
+                  </label>
+                  <Select 
+                    value={settings.preferences.units} 
+                    onValueChange={(value) =>
+                      setSettings({
+                        ...settings,
+                        preferences: { ...settings.preferences, units: value },
+                      })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue placeholder="Select units" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="metric">Metric (km, °C)</SelectItem>
+                      <SelectItem value="imperial">Imperial (mi, °F)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Save Button */}
+            <div className="flex justify-end pt-4">
+              <Button 
+                onClick={handleSave} 
+                disabled={saving}
+                size="lg"
+                className="min-w-32"
+              >
+                {saving ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Saving...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4 mr-2" />
+                    Save Settings
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
         </div>
       </main>
     </div>
