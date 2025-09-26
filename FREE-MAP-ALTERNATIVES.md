@@ -39,7 +39,7 @@ Your app now uses:
 - No API key required!
 
 ### For Mapbox (If you want better maps):
-1. Sign up at [mapbox.com](https://mapbox.com) (email only)
+1. Sign up at [mapbox.com](https://m q  apbox.com) (email only)
 2. Get your free API key
 3. Add to `.env.local`: `NEXT_PUBLIC_MAPBOX_TOKEN=your_token`
 4. 50,000 free requests/month
