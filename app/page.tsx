@@ -1,200 +1,170 @@
-"use client"
-
-import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { PirateButton } from "@/components/ui/pirate-button"
-import {
-  ParchmentCard,
-  ParchmentCardContent,
-  ParchmentCardDescription,
-  ParchmentCardHeader,
-  ParchmentCardTitle,
-} from "@/components/ui/parchment-card"
-import { CompassLoading } from "@/components/ui/compass-loading"
-import { JoinCrewModal } from "@/components/auth/join-crew-modal"
-import { TopHeader } from "@/components/navigation/top-header"
-import { BottomNav } from "@/components/navigation/bottom-nav"
-import { Input } from "@/components/ui/input"
-import { MapPin, MessageCircle, Bookmark, User, Search } from "lucide-react"
-import { useAuth } from "@/hooks/use-auth"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ThemeToggle } from "@/components/theme-toggle"
+import { Compass, Map, MessageCircle, Users, Anchor, Zap } from "lucide-react"
+import Link from "next/link"
 
 export default function HomePage() {
-  const [isLoading, setIsLoading] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const router = useRouter()
-  const { user } = useAuth()
-
-  const handleSearch = () => {
-    if (searchQuery.trim()) {
-      setIsLoading(true)
-      // Simulate loading then navigate to map with search
-      setTimeout(() => {
-        router.push(`/map?search=${encodeURIComponent(searchQuery)}`)
-        setIsLoading(false)
-      }, 1500)
-    }
-  }
-
-  const handleStartAdventure = () => {
-    if (user) {
-      router.push("/map")
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-sea-foam/20 to-parchment pb-20 md:pb-0">
-      <TopHeader />
-
-      {/* Hero Section */}
-      <section className="container mx-auto px-4 py-12 text-center">
-        <div className="animate-float mb-8">
-          <div className="w-24 h-24 bg-pirate-red rounded-full flex items-center justify-center mx-auto mb-6 treasure-glow">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="w-12 h-12 text-white"
-            >
-              <path d="M12 2L2 7l10 5 10-5-10-5z" />
-              <path d="M2 17l10 5 10-5" />
-              <path d="M2 12l10 5 10-5" />
-            </svg>
+    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      <header className="border-b border-border/40 backdrop-blur-sm bg-background/80 sticky top-0 z-50">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Anchor className="h-8 w-8 text-accent" />
+            <h1 className="text-2xl font-bold bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">
+              CityPulse
+            </h1>
+          </div>
+          <div className="flex items-center space-x-4">
+            <ThemeToggle />
+            <Link href="/auth/signin">
+              <Button variant="ghost">Sign In</Button>
+            </Link>
+            <Link href="/auth/signup">
+              <Button className="treasure-glow">Get Started</Button>
+            </Link>
           </div>
         </div>
+      </header>
 
-        <h2 className="font-pirate text-4xl md:text-6xl text-pirate-red mb-4">Set Course for Adventure!</h2>
-        <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-          Navigate Mumbai like a true pirate with AI-powered city guidance. Your personal crew of AI navigators will
-          chart the perfect course for any adventure.
-        </p>
-
-        {/* Search Bar */}
-        <div className="max-w-md mx-auto mb-12">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-5 h-5" />
-            <Input
-              placeholder="Set course for..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyPress={(e) => e.key === "Enter" && handleSearch()}
-              className="pl-10 h-12 text-lg parchment-texture border-2 border-pirate-red/20 focus:border-pirate-red"
-            />
-            <PirateButton
-              size="sm"
-              className="absolute right-2 top-1/2 transform -translate-y-1/2"
-              onClick={handleSearch}
-            >
-              Navigate
-            </PirateButton>
-          </div>
-        </div>
-
-        {isLoading && (
-          <div className="mb-8">
-            <CompassLoading size="lg" />
-            <p className="text-pirate-red font-medium mt-2">Assembling the crew...</p>
-          </div>
-        )}
-      </section>
-
-      {/* Features Grid */}
-      <section className="container mx-auto px-4 py-12">
-        <h3 className="font-pirate text-3xl text-center text-pirate-red mb-8">Your Straw Hat Crew</h3>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <ParchmentCard className="text-center hover:scale-105 transition-transform">
-            <ParchmentCardHeader>
-              <div className="w-16 h-16 bg-ocean-blue rounded-full flex items-center justify-center mx-auto mb-4">
-                <MapPin className="w-8 h-8 text-white" />
-              </div>
-              <ParchmentCardTitle className="text-xl">Nami</ParchmentCardTitle>
-              <ParchmentCardDescription>The Navigator</ParchmentCardDescription>
-            </ParchmentCardHeader>
-            <ParchmentCardContent>
-              <p className="text-sm">
-                Charts the most efficient and exciting routes through Mumbai's bustling streets.
-              </p>
-            </ParchmentCardContent>
-          </ParchmentCard>
-
-          <ParchmentCard className="text-center hover:scale-105 transition-transform">
-            <ParchmentCardHeader>
-              <div className="w-16 h-16 bg-treasure-gold rounded-full flex items-center justify-center mx-auto mb-4">
-                <MessageCircle className="w-8 h-8 text-charcoal" />
-              </div>
-              <ParchmentCardTitle className="text-xl">Luffy</ParchmentCardTitle>
-              <ParchmentCardDescription>The Captain</ParchmentCardDescription>
-            </ParchmentCardHeader>
-            <ParchmentCardContent>
-              <p className="text-sm">
-                Your adventure companion who understands your goals and assembles the right crew.
-              </p>
-            </ParchmentCardContent>
-          </ParchmentCard>
-
-          <ParchmentCard className="text-center hover:scale-105 transition-transform">
-            <ParchmentCardHeader>
-              <div className="w-16 h-16 bg-pirate-red rounded-full flex items-center justify-center mx-auto mb-4">
-                <Bookmark className="w-8 h-8 text-white" />
-              </div>
-              <ParchmentCardTitle className="text-xl">Sanji</ParchmentCardTitle>
-              <ParchmentCardDescription>The Chef</ParchmentCardDescription>
-            </ParchmentCardHeader>
-            <ParchmentCardContent>
-              <p className="text-sm">Discovers the ultimate culinary experiences from street food to fine dining.</p>
-            </ParchmentCardContent>
-          </ParchmentCard>
-
-          <ParchmentCard className="text-center hover:scale-105 transition-transform">
-            <ParchmentCardHeader>
-              <div className="w-16 h-16 bg-wood-brown rounded-full flex items-center justify-center mx-auto mb-4">
-                <User className="w-8 h-8 text-white" />
-              </div>
-              <ParchmentCardTitle className="text-xl">Robin</ParchmentCardTitle>
-              <ParchmentCardDescription>The Archaeologist</ParchmentCardDescription>
-            </ParchmentCardHeader>
-            <ParchmentCardContent>
-              <p className="text-sm">Uncovers the rich history and hidden stories behind every Mumbai landmark.</p>
-            </ParchmentCardContent>
-          </ParchmentCard>
-        </div>
-      </section>
-
-      {/* CTA Section */}
-      <section className="wood-texture py-16 mt-16">
-        <div className="container mx-auto px-4 text-center">
-          <h3 className="font-pirate text-3xl text-white mb-4">Ready to Begin Your Voyage?</h3>
-          <p className="text-white/80 mb-8 max-w-2xl mx-auto">
-            Join thousands of adventurers who have discovered Mumbai's hidden treasures with the help of their AI crew.
+      <section className="container mx-auto px-4 py-20 text-center">
+        <div className="max-w-4xl mx-auto">
+          <h1 className="text-6xl md:text-8xl font-bold mb-6 bg-gradient-to-r from-accent via-primary to-accent bg-clip-text text-transparent font-[var(--font-lucky)]">
+            Navigate Mumbai
+          </h1>
+          <h2 className="text-4xl md:text-6xl font-bold mb-8 text-foreground font-[var(--font-lucky)]">
+            Like a Straw Hat Pirate
+          </h2>
+          <p className="text-xl md:text-2xl text-muted-foreground mb-12 max-w-3xl mx-auto leading-relaxed">
+            Your AI-powered urban navigator with the spirit of adventure. Get real-time city guidance from your favorite
+            Straw Hat crew members.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            {user ? (
-              <PirateButton variant="treasure" size="lg" onClick={handleStartAdventure}>
+            <Link href="/auth/signup">
+              <Button size="lg" className="text-lg px-8 py-6 treasure-glow">
+                <Compass className="mr-2 h-5 w-5" />
                 Start Your Adventure
-              </PirateButton>
-            ) : (
-              <JoinCrewModal>
-                <PirateButton variant="treasure" size="lg">
-                  Start Your Adventure
-                </PirateButton>
-              </JoinCrewModal>
-            )}
-            <PirateButton
-              variant="outline"
-              size="lg"
-              className="border-white text-white hover:bg-white hover:text-charcoal"
-              onClick={() => router.push("/map")}
-            >
-              Explore Map
-            </PirateButton>
+              </Button>
+            </Link>
+            <Link href="/demo">
+              <Button size="lg" variant="outline" className="text-lg px-8 py-6 bg-transparent">
+                <Map className="mr-2 h-5 w-5" />
+                Explore Demo
+              </Button>
+            </Link>
           </div>
         </div>
       </section>
 
-      <BottomNav />
+      <section className="container mx-auto px-4 py-20">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl md:text-5xl font-bold mb-4 font-[var(--font-lucky)]">Meet Your Crew</h2>
+          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+            Each AI agent brings unique skills to guide your Mumbai adventure
+          </p>
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-accent/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-accent/30 transition-colors">
+                <Compass className="h-6 w-6 text-accent" />
+              </div>
+              <CardTitle className="text-xl">Luffy - The Captain</CardTitle>
+              <CardDescription>
+                Your adventure orchestrator who understands your goals and coordinates the crew
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-primary/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-primary/30 transition-colors">
+                <Map className="h-6 w-6 text-primary" />
+              </div>
+              <CardTitle className="text-xl">Nami - The Navigator</CardTitle>
+              <CardDescription>
+                Charts optimal routes with scenic views and hidden gems throughout Mumbai
+              </CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-destructive/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-destructive/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-destructive/30 transition-colors">
+                <Users className="h-6 w-6 text-destructive" />
+              </div>
+              <CardTitle className="text-xl">Sanji - The Chef</CardTitle>
+              <CardDescription>Discovers the ultimate culinary experiences and quality dining spots</CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-chart-4/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-chart-4/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-chart-4/30 transition-colors">
+                <MessageCircle className="h-6 w-6 text-chart-4" />
+              </div>
+              <CardTitle className="text-xl">Robin - The Archaeologist</CardTitle>
+              <CardDescription>Uncovers Mumbai's rich history, culture, and fascinating hidden stories</CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-chart-5/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-chart-5/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-chart-5/30 transition-colors">
+                <Zap className="h-6 w-6 text-chart-5" />
+              </div>
+              <CardTitle className="text-xl">Franky - The Shipwright</CardTitle>
+              <CardDescription>Masters Mumbai's complex public transportation systems with precision</CardDescription>
+            </CardHeader>
+          </Card>
+
+          <Card className="group hover:shadow-lg transition-all duration-300 border-2 hover:border-accent/50">
+            <CardHeader>
+              <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center mb-4 group-hover:bg-accent/30 transition-colors">
+                <Compass className="h-6 w-6 text-accent" />
+              </div>
+              <CardTitle className="text-xl">Usopp - The Sniper</CardTitle>
+              <CardDescription>Finds unique, offbeat events and trending local experiences you'll love</CardDescription>
+            </CardHeader>
+          </Card>
+        </div>
+      </section>
+
+      <section className="container mx-auto px-4 py-20">
+        <Card className="max-w-4xl mx-auto text-center p-12 bg-gradient-to-r from-accent/10 via-primary/10 to-accent/10 border-2 border-accent/20">
+          <CardHeader>
+            <CardTitle className="text-4xl md:text-5xl font-bold mb-4 font-[var(--font-lucky)]">
+              Ready to Set Sail?
+            </CardTitle>
+            <CardDescription className="text-xl mb-8">
+              Join thousands of adventurers exploring Mumbai with AI-powered guidance
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/auth/signup">
+              <Button size="lg" className="text-lg px-12 py-6 treasure-glow">
+                <Anchor className="mr-2 h-5 w-5" />
+                Begin Your Journey
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </section>
+
+      <footer className="border-t border-border/40 bg-muted/30">
+        <div className="container mx-auto px-4 py-12">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <div className="flex items-center space-x-2 mb-4 md:mb-0">
+              <Anchor className="h-6 w-6 text-accent" />
+              <span className="text-lg font-bold">CityPulse</span>
+            </div>
+            <p className="text-muted-foreground text-center md:text-right">
+              Navigate your city with the spirit of adventure
+            </p>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }

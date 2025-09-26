@@ -1,31 +1,27 @@
 import type React from "react"
 import type { Metadata } from "next"
-import { Pirata_One, Poppins } from "next/font/google"
+import { GeistSans } from "geist/font/sans"
+import { GeistMono } from "geist/font/mono"
+import { Luckiest_Guy } from "next/font/google"
 import { Analytics } from "@vercel/analytics/next"
-import { Toaster } from "@/components/ui/toaster"
-import { AuthProvider } from "@/hooks/use-auth"
+import { ThemeProvider } from "@/components/theme-provider"
+import { RealTimeProvider } from "@/components/real-time-provider"
+import { NotificationSystem } from "@/components/notification-system"
 import "./globals.css"
 import { Suspense } from "react"
 
-const pirataOne = Pirata_One({
+const luckyFont = Luckiest_Guy({
   weight: "400",
   subsets: ["latin"],
-  variable: "--font-pirata",
-})
-
-const poppins = Poppins({
-  weight: ["300", "400", "500", "600", "700"],
-  subsets: ["latin"],
-  variable: "--font-poppins",
+  variable: "--font-lucky",
+  display: "swap",
 })
 
 export const metadata: Metadata = {
-  title: "CityPulse - Your AI City Navigator",
-  description: "Navigate Mumbai like a true pirate with AI-powered city guidance",
-  generator: "CityPulse",
-  manifest: "/manifest.json",
-  themeColor: "#D70000",
-  viewport: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no",
+  title: "CityPulse - Your AI Urban Navigator",
+  description: "Navigate Mumbai like a Straw Hat Pirate with AI-powered city guidance",
+  generator: "v0.app",
+  keywords: ["Mumbai", "navigation", "AI", "city guide", "real-time", "urban"],
 }
 
 export default function RootLayout({
@@ -34,12 +30,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className={`${pirataOne.variable} ${poppins.variable}`}>
-      <body className="font-sans antialiased bg-parchment text-charcoal min-h-screen">
-        <AuthProvider>
-          <Suspense>{children}</Suspense>
-          <Toaster />
-        </AuthProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body className={`font-sans ${GeistSans.variable} ${GeistMono.variable} ${luckyFont.variable}`}>
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <RealTimeProvider>
+            <Suspense>{children}</Suspense>
+            <NotificationSystem />
+          </RealTimeProvider>
+        </ThemeProvider>
         <Analytics />
       </body>
     </html>
