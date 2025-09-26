@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  citypulse-frontend:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=http://citypulse-backend:8000
+      - NEXT_PUBLIC_WS_URL=ws://citypulse-backend:8000/ws
+    depends_on:
+      - citypulse-backend
+    networks:
+      - citypulse-network
+
+  citypulse-backend:
+    # This would be your FastAPI backend
+    # image: citypulse-backend:latest
+    # ports:
+    #   - "8000:8000"
+    # environment:
+    #   - DATABASE_URL=postgresql://user:password@db:5432/citypulse
+    # depends_on:
+    #   - db
+    # networks:
+    #   - citypulse-network
+    image: nginx:alpine
+    ports:
+      - "8000:80"
+    networks:
+      - citypulse-network
+
+networks:
+  citypulse-network:
+    driver: bridge

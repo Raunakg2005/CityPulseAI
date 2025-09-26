@@ -1,0 +1,75 @@
+{
+  "expo": {
+    "name": "CityPulse - AI Navigator",
+    "slug": "citypulse-ai-navigator",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "citypulse",
+    "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/images/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FEF7ED"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.citypulse.navigator",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "CityPulse needs location access to provide personalized city navigation and recommendations.",
+        "NSLocationAlwaysUsageDescription": "CityPulse uses background location to provide real-time alerts and updates about your city.",
+        "NSCameraUsageDescription": "CityPulse uses camera to scan QR codes and capture photos for treasure hunting.",
+        "NSMicrophoneUsageDescription": "CityPulse uses microphone for voice commands to your AI crew."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#FEF7ED"
+      },
+      "package": "com.citypulse.navigator",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "CAMERA",
+        "RECORD_AUDIO",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE",
+        "VIBRATE"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-location",
+      "expo-camera",
+      "expo-audio",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification-icon.png",
+          "color": "#D70000"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "your-project-id"
+      }
+    }
+  }
+}
