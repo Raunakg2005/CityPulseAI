@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils"
 
 import { useRealTime } from "./real-time-provider"
+import { TrafficDashboard } from "./traffic-dashboard"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Activity, MapPin, AlertTriangle, Clock, Wifi, WifiOff, TrendingUp, Zap } from "lucide-react"
@@ -134,6 +135,9 @@ export function DynamicDashboard() {
           </div>
         </CardContent>
       </Card>
+
+      {/* TomTom Traffic Data */}
+      <TrafficDashboard />
     </div>
   )
 }

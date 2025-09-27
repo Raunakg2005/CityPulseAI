@@ -1,0 +1,27 @@
+npm error code ERESOLVE
+npm error ERESOLVE could not resolve
+npm error
+npm error While resolving: @ai-sdk/react@2.0.55
+npm error Found: zod@3.25.67
+npm error node_modules/zod
+npm error   zod@"3.25.67" from the root project
+npm error
+npm error Could not resolve dependency:
+npm error peerOptional zod@"^3.25.76 || ^4.1.8" from @ai-sdk/react@2.0.55
+npm error node_modules/@ai-sdk/react
+npm error   @ai-sdk/react@"latest" from the root project
+npm error
+npm error Conflicting peer dependency: zod@4.1.11
+npm error node_modules/zod
+npm error   peerOptional zod@"^3.25.76 || ^4.1.8" from @ai-sdk/react@2.0.55
+npm error   node_modules/@ai-sdk/react
+npm error     @ai-sdk/react@"latest" from the root project
+npm error
+npm error Fix the upstream dependency conflict, or retry
+npm error this command with --force or --legacy-peer-deps
+npm error to accept an incorrect (and potentially broken) dependency resolution.
+npm error
+npm error
+npm error For a full report see:
+npm error C:\Users\rauna\AppData\Local\npm-cache\_logs\2025-09-27T00_51_26_200Z-eresolve-report.txt
+npm error A complete log of this run can be found in: C:\Users\rauna\AppData\Local\npm-cache\_logs\2025-09-27T00_51_26_200Z-debug-0.log

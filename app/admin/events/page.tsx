@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { AdminNavigation } from "@/components/admin-navigation"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -206,22 +207,27 @@ export default function EventsAdminPage() {
   const stats = getEventStats()
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Real-Time City Events</h1>
-          <p className="text-muted-foreground">
-            Monitor and manage live city updates, traffic, events, and emergencies
-          </p>
-        </div>
-        <Dialog open={isAddingEvent} onOpenChange={setIsAddingEvent}>
-          <DialogTrigger asChild>
-            <Button>
-              <Zap className="mr-2 h-4 w-4" />
-              Add Event
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-2xl">
+    <>
+      <AdminNavigation />
+      <div className="container mx-auto px-4 py-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight flex items-center gap-2">
+              <div className="w-8 h-8 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
+                <Zap className="w-4 h-4 text-white" />
+              </div>
+              Event Management
+            </h1>
+            <p className="text-sm text-muted-foreground">Monitor and manage live city updates, traffic, events, and emergencies</p>
+          </div>
+          <Dialog open={isAddingEvent} onOpenChange={setIsAddingEvent}>
+            <DialogTrigger asChild>
+              <Button className="w-full sm:w-auto bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white shadow-lg">
+                <Zap className="mr-2 h-4 w-4" />
+                Add Event
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Add New City Event</DialogTitle>
               <DialogDescription>Create a new real-time event or update for the city</DialogDescription>
@@ -321,8 +327,8 @@ export default function EventsAdminPage() {
         </Dialog>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-4 md:grid-cols-3">
+        {/* Stats Cards */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">Active Events</CardTitle>
@@ -355,99 +361,110 @@ export default function EventsAdminPage() {
         </Card>
       </div>
 
-      {/* Filters */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Filter Events</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-wrap gap-4">
-            <div className="flex-1 min-w-[200px]">
-              <Input
-                placeholder="Search events, locations..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+        {/* Filters */}
+        <Card className="border-2 border-border/40">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-orange-500" />
+              Filter Events
+            </CardTitle>
+            <CardDescription>Search and filter city events by type, status, and location</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <Input
+                  placeholder="Search events, locations..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full"
+                />
+              </div>
+              <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
+                <Select value={selectedType} onValueChange={setSelectedType}>
+                  <SelectTrigger className="w-full sm:w-[140px]">
+                    <SelectValue placeholder="Event Type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Types</SelectItem>
+                    <SelectItem value="traffic">Traffic</SelectItem>
+                    <SelectItem value="event">Events</SelectItem>
+                    <SelectItem value="emergency">Emergency</SelectItem>
+                    <SelectItem value="food">Food & Dining</SelectItem>
+                    <SelectItem value="utility">Utilities</SelectItem>
+                    <SelectItem value="entertainment">Entertainment</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Select value={selectedStatus} onValueChange={setSelectedStatus}>
+                  <SelectTrigger className="w-full sm:w-[120px]">
+                    <SelectValue placeholder="Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="active">Active</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="scheduled">Scheduled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-            <Select value={selectedType} onValueChange={setSelectedType}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Event Type" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Types</SelectItem>
-                <SelectItem value="traffic">Traffic</SelectItem>
-                <SelectItem value="event">Events</SelectItem>
-                <SelectItem value="emergency">Emergency</SelectItem>
-                <SelectItem value="food">Food & Dining</SelectItem>
-                <SelectItem value="utility">Utilities</SelectItem>
-                <SelectItem value="entertainment">Entertainment</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={selectedStatus} onValueChange={setSelectedStatus}>
-              <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Status</SelectItem>
-                <SelectItem value="active">Active</SelectItem>
-                <SelectItem value="resolved">Resolved</SelectItem>
-                <SelectItem value="scheduled">Scheduled</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
 
-      {/* Events List */}
-      <div className="space-y-4">
-        {filteredEvents.map((event) => {
-          const IconComponent = eventTypeIcons[event.type]
-          return (
-            <Card key={event.id} className="hover:shadow-md transition-shadow">
-              <CardHeader>
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start space-x-3">
-                    <div className={`p-2 rounded-lg ${eventTypeColors[event.type]}`}>
-                      <IconComponent className="h-4 w-4" />
+        {/* Events List */}
+        <div className="space-y-4">
+          {filteredEvents.map((event) => {
+            const IconComponent = eventTypeIcons[event.type]
+            return (
+              <Card key={event.id} className="hover:shadow-md transition-shadow border-2 border-border/40">
+                <CardHeader>
+                  <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+                    <div className="flex items-start space-x-3 flex-1">
+                      <div className={`p-2 rounded-lg ${eventTypeColors[event.type]} flex-shrink-0`}>
+                        <IconComponent className="h-4 w-4" />
+                      </div>
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <CardTitle className="text-base sm:text-lg leading-tight">{event.title}</CardTitle>
+                        <CardDescription className="text-sm">{event.description}</CardDescription>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2 text-xs text-muted-foreground">
+                          <div className="flex items-center space-x-1">
+                            <MapPin className="h-3 w-3 flex-shrink-0" />
+                            <span className="truncate">{event.location.address}</span>
+                          </div>
+                          <span className="hidden sm:inline">•</span>
+                          <div className="flex items-center space-x-1">
+                            <Users className="h-3 w-3 flex-shrink-0" />
+                            <span>{event.affectedRadius}m radius</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <CardTitle className="text-lg">{event.title}</CardTitle>
-                      <CardDescription>{event.description}</CardDescription>
-                      <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                        <MapPin className="h-3 w-3" />
-                        <span>{event.location.address}</span>
-                        <span>•</span>
-                        <Users className="h-3 w-3" />
-                        <span>{event.affectedRadius}m radius</span>
+                    <div className="flex flex-col items-start lg:items-end space-y-3 flex-shrink-0">
+                      <div className="flex flex-wrap gap-1">
+                        <Badge className={`${severityColors[event.severity]} text-xs`}>{event.severity}</Badge>
+                        <Badge variant={event.status === "active" ? "default" : "secondary"} className="text-xs">{event.status}</Badge>
+                        <Badge variant={event.verificationStatus === "verified" ? "default" : "outline"} className="text-xs">
+                          {event.verificationStatus}
+                        </Badge>
+                      </div>
+                      <div className="flex flex-row gap-2">
+                        {event.verificationStatus === "pending" && (
+                          <Button size="sm" variant="outline" onClick={() => handleVerifyEvent(event.id)} className="text-xs px-2 py-1">
+                            Verify
+                          </Button>
+                        )}
+                        {event.status === "active" && (
+                          <Button size="sm" variant="outline" onClick={() => handleResolveEvent(event.id)} className="text-xs px-2 py-1">
+                            Resolve
+                          </Button>
+                        )}
                       </div>
                     </div>
                   </div>
-                  <div className="flex flex-col items-end space-y-2">
-                    <div className="flex space-x-2">
-                      <Badge className={severityColors[event.severity]}>{event.severity}</Badge>
-                      <Badge variant={event.status === "active" ? "default" : "secondary"}>{event.status}</Badge>
-                      <Badge variant={event.verificationStatus === "verified" ? "default" : "outline"}>
-                        {event.verificationStatus}
-                      </Badge>
-                    </div>
-                    <div className="flex space-x-2">
-                      {event.verificationStatus === "pending" && (
-                        <Button size="sm" variant="outline" onClick={() => handleVerifyEvent(event.id)}>
-                          Verify
-                        </Button>
-                      )}
-                      {event.status === "active" && (
-                        <Button size="sm" variant="outline" onClick={() => handleResolveEvent(event.id)}>
-                          Resolve
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </CardHeader>
-            </Card>
-          )
-        })}
+                </CardHeader>
+              </Card>
+            )
+          })}
       </div>
 
       {filteredEvents.length === 0 && (
@@ -461,6 +478,7 @@ export default function EventsAdminPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+      </div>
+    </>
   )
 }

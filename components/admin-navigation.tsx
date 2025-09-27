@@ -25,6 +25,7 @@ import {
   Menu,
   X,
   Crown,
+  AlertTriangle,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -34,6 +35,7 @@ const navigation = [
   { name: "Dashboard", href: "/admin", icon: BarChart3 },
   { name: "Users", href: "/admin/users", icon: Users },
   { name: "Events", href: "/admin/events", icon: MessageSquare },
+  { name: "Emergency Alerts", href: "/admin/alerts", icon: AlertTriangle },
   { name: "Data Management", href: "/admin/data", icon: Database },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart3 },
   { name: "Locations", href: "/admin/locations", icon: MapPin },
